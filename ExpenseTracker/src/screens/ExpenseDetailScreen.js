@@ -83,6 +83,11 @@ export default function ExpenseDetailScreen({ route, navigation }) {
           <Text style={styles.eyebrow}>DETALLE DEL GASTO</Text>
           <Text style={styles.titulo}>{expense.title}</Text>
           <Text style={styles.monto}>{formatoMoneda(expense.amount)}</Text>
+          {expense.hasPendingWrites === true && (
+            <View style={styles.pendingBadge}>
+              <Text style={styles.pendingText}>Pendiente de sincronizar</Text>
+            </View>
+          )}
 
           <View style={styles.divider} />
 
@@ -180,7 +185,22 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
     color: '#2980B9',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  pendingBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    marginBottom: 4,
+  },
+  pendingText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#B45309',
   },
   divider: {
     height: 1,

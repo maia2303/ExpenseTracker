@@ -17,6 +17,7 @@ export default function ExpensesScreen({ navigation }) {
             title={item.title}
             amount={item.amount}
             category={item.category}
+            hasPendingWrites={item.hasPendingWrites}
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           />
         )}
