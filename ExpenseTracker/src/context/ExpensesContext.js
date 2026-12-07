@@ -65,6 +65,7 @@ export function ExpensesProvider({ children }) {
               : null,
             // Para la US #6: true si el gasto todavía no se sincronizó con el servidor
             hasPendingWrites: document.metadata.hasPendingWrites,
+            location: data.location ?? null, //los gastos anteriores no tienen ubicación, así que se guarda null si no se pasa
           };
         });
 
@@ -168,6 +169,7 @@ export function ExpensesProvider({ children }) {
       notes: String(data.notes || '').trim(),
       receiptUrl,
       createdAt: serverTimestamp(),
+      location: data.location ?? null, //los gastos anteriores no tienen ubicación, así que se guarda null si no se pasa
     };
 
     addDoc(collection(db, EXPENSES_COLLECTION), newExpense).catch((error) => {

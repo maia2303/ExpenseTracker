@@ -17,9 +17,16 @@ import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { uploadReceipt } from '../services/cloudinary';
+import { useLocation } from '../hooks/useLocation';
 
 export default function NewExpenseModal({ navigation }) {
   const { addExpense, cameraEnabled } = useExpenses();
+  const {
+    location,
+    isGettingLocation,
+    requestLocation,
+    clearLocation,
+  } = useLocation();
   const {
     receiptUri,
     isProcessingPhoto,
@@ -37,7 +44,7 @@ export default function NewExpenseModal({ navigation }) {
   const [notas, setNotas] = useState('');
   const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
 
-  const isBusy = isProcessingPhoto || isUploadingReceipt;
+  const isBusy = isProcessingPhoto || isUploadingReceipt || isGettingLocation;
 
   const persistExpenseAndReset = (expenseData, receiptUrl = null) => {
     addExpense({
@@ -50,6 +57,7 @@ export default function NewExpenseModal({ navigation }) {
     setNotas('');
     setCategoria(CATEGORIES[0].name);
     clearReceipt();
+    clearLocation();
 
     if (navigation?.navigate) {
       navigation.navigate('Gastos');
@@ -117,12 +125,12 @@ export default function NewExpenseModal({ navigation }) {
       Alert.alert('Campo incompleto', 'Por favor, selecciona una categoría.');
       return;
     }
-
     const expenseData = {
       title: nombreLimpio,
       amount: montoNumerico,
       category: categoria.trim(),
       notes: notas.trim(),
+      ...(location ? { location } : {}),
     };
 
     if (!receiptUri) {
@@ -219,6 +227,37 @@ export default function NewExpenseModal({ navigation }) {
             onPickGallery={pickFromGallery}
             onRemove={clearReceipt}
           />
+
+          <Text style={styles.label}>Ubicación (opcional)</Text>
+
+          <TouchableOpacity
+            style={styles.categoryChip}
+            onPress={requestLocation}
+            disabled={isGettingLocation || isUploadingReceipt}
+          >
+            <Text style={styles.categoryChipText}>
+              {isGettingLocation
+                ? 'Obteniendo ubicación...'
+                : location
+                  ? 'Actualizar ubicación'
+                  : 'Adjuntar ubicación'}
+            </Text>
+          </TouchableOpacity>
+
+          {location && (
+            <View style={styles.categoriesContainer}>
+              <Text style={styles.categoryChipText}>
+                {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
+              </Text>
+              <TouchableOpacity
+                style={styles.categoryChip}
+                onPress={clearLocation}
+                disabled={isUploadingReceipt}
+              >
+                <Text style={styles.categoryChipText}>Quitar ubicación</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           <TouchableOpacity
             style={[styles.boton, isBusy && styles.botonDisabled]}
