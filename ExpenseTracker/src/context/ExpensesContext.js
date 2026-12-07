@@ -12,10 +12,22 @@ import {
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
+// Los gastos viven en Firestore; los ajustes siguen en AsyncStorage (Capa 1)
 const EXPENSES_COLLECTION = 'expenses';
-// Sprint 3 : clave para almacenar la configuración en AsyncStorage (Capa 1)
 const SETTINGS_KEY = '@expensetracker/settings';
+
 const ExpensesContext = createContext(null);
+
+const DEFAULT_SETTINGS = {
+  notificationsEnabled: false,
+  darkModeEnabled: false,
+};
+
+const isValidSettings = (data) =>
+  data !== null &&
+  typeof data === 'object' &&
+  typeof data.notificationsEnabled === 'boolean' &&
+  typeof data.darkModeEnabled === 'boolean';
 
 export function ExpensesProvider({ children }) {
   const [expenses, setExpenses] = useState([]);
@@ -25,7 +37,7 @@ export function ExpensesProvider({ children }) {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [canPersistSettings, setCanPersistSettings] = useState(false);
 
-  // Sprint 3 (US #5): Escuchar la colección de gastos en tiempo real desde Cloud Firestore
+  // US #5: escuchar la colección de gastos en tiempo real desde Firestore
   useEffect(() => {
     const expensesQuery = query(
       collection(db, EXPENSES_COLLECTION),
@@ -35,27 +47,25 @@ export function ExpensesProvider({ children }) {
     const unsubscribe = onSnapshot(
       expensesQuery,
       (snapshot) => {
-        const loadedExpenses = snapshot.docs.map((snapshotDoc) => {
-          const data = snapshotDoc.data({ serverTimestamps: 'estimate' });
-          const createdAt = data.createdAt?.toDate
-            ? data.createdAt.toDate().toISOString()
-            : typeof data.createdAt === 'string'
-              ? data.createdAt
-              : null;
-
+        const list = snapshot.docs.map((document) => {
+          // 'estimate' evita que createdAt sea null mientras la escritura está pendiente
+          const data = document.data({ serverTimestamps: 'estimate' });
           return {
-            id: snapshotDoc.id,
-            title: data.title ?? '',
-            amount: Number(data.amount ?? 0),
-            category: data.category ?? 'Otros',
-            notes: data.notes ?? '',
-            createdAt,
-            hasPendingWrites: snapshotDoc.metadata.hasPendingWrites,
+            id: document.id,
+            title: data.title,
+            amount: data.amount,
+            category: data.category,
+            notes: data.notes,
+            createdAt: data.createdAt?.toDate
+              ? data.createdAt.toDate().toISOString()
+              : null,
+            // Para la US #6: true si el gasto todavía no se sincronizó con el servidor
+            hasPendingWrites: document.metadata.hasPendingWrites,
           };
         });
 
-        setExpenses(loadedExpenses);
-        setIsLoaded(true);
+        setExpenses(list);
+        setIsLoaded(true); // el primer snapshot marca que los datos ya están disponibles
       },
       (error) => {
         console.error('Error al escuchar los gastos en Firestore:', error);
@@ -66,83 +76,76 @@ export function ExpensesProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
+  // Ajustes: hidratación desde AsyncStorage
+  useEffect(() => {
+    let isMounted = true;
 
-// Sprint 3 : Guardar los ajustes en AsyncStorage cada vez que cambien
+    const hydrateSettings = async () => {
+      let storedSettings;
 
-useEffect(() => {
-  let isMounted = true;
-
-  const hydrateSettings = async () => {
-    try {
-      const storedSettings = await AsyncStorage.getItem(SETTINGS_KEY);
-      let loadedSettings = {
-        notificationsEnabled: false,
-        darkModeEnabled: false,
-      };
-
-      if (storedSettings !== null) {
-        const parsedSettings = JSON.parse(storedSettings);
-
-        if (
-          typeof parsedSettings?.notificationsEnabled !== 'boolean' ||
-          typeof parsedSettings?.darkModeEnabled !== 'boolean'
-        ) {
-          throw new Error('Los ajustes guardados no tienen un formato válido.');
+      try {
+        storedSettings = await AsyncStorage.getItem(SETTINGS_KEY);
+      } catch (error) {
+        console.error('Error al leer los ajustes:', error);
+        if (isMounted) {
+          setSettingsLoaded(true);
         }
+        return;
+      }
 
-        loadedSettings = parsedSettings;
+      let loadedSettings = DEFAULT_SETTINGS;
+
+      try {
+        if (storedSettings !== null) {
+          const parsedSettings = JSON.parse(storedSettings);
+
+          if (!isValidSettings(parsedSettings)) {
+            throw new Error('Los ajustes guardados no tienen un formato válido.');
+          }
+
+          loadedSettings = parsedSettings;
+        }
+      } catch (error) {
+        console.error('Ajustes guardados dañados, se usan los valores por defecto:', error);
       }
 
       if (isMounted) {
         setNotificationsEnabled(loadedSettings.notificationsEnabled);
         setDarkModeEnabled(loadedSettings.darkModeEnabled);
         setCanPersistSettings(true);
-      }
-    } catch (error) {
-      console.error('Error al cargar los ajustes:', error);
-      if (isMounted) {
-        setNotificationsEnabled(false);
-        setDarkModeEnabled(false);
-        setCanPersistSettings(true);
-      }
-    } finally {
-      if (isMounted) {
         setSettingsLoaded(true);
       }
+    };
+
+    hydrateSettings();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Ajustes: guardado cada vez que cambian (solo después de hidratar)
+  useEffect(() => {
+    if (!settingsLoaded || !canPersistSettings) {
+      return;
     }
-  };
 
-  hydrateSettings();
+    const persistSettings = async () => {
+      try {
+        await AsyncStorage.setItem(
+          SETTINGS_KEY,
+          JSON.stringify({ notificationsEnabled, darkModeEnabled })
+        );
+      } catch (error) {
+        console.error('Error al guardar los ajustes:', error);
+      }
+    };
 
-  return () => {
-    isMounted = false;
-  };
-}, []);
+    persistSettings();
+  }, [notificationsEnabled, darkModeEnabled, settingsLoaded, canPersistSettings]);
 
-useEffect(() => {
-  if (!settingsLoaded || !canPersistSettings) {
-    return;
-  }
-
-  const persistSettings = async () => {
-    try {
-      await AsyncStorage.setItem(
-        SETTINGS_KEY,
-        JSON.stringify({ notificationsEnabled, darkModeEnabled })
-      );
-    } catch (error) {
-      console.error('Error al guardar los ajustes:', error);
-    }
-  };
-
-  persistSettings();
-}, [
-  notificationsEnabled,
-  darkModeEnabled,
-  settingsLoaded,
-  canPersistSettings,
-]);
-
+  // Sin await a propósito: sin conexión la promesa no se resuelve hasta que el
+  // servidor confirma, y onSnapshot ya muestra el gasto al instante (Optimistic UI)
   const addExpense = (data) => {
     const newExpense = {
       title: String(data.title || '').trim(),
