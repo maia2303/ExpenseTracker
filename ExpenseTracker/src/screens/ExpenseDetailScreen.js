@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,10 +6,13 @@ import {
   Alert,
   StyleSheet,
   ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ReceiptImageModal from '../components/ReceiptImageModal';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryByName } from '../data/categories';
+import { getReceiptThumbnail } from '../services/cloudinary';
 
 const formatoMoneda = (monto) =>
   '$' + String(monto ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -17,6 +20,7 @@ const formatoMoneda = (monto) =>
 export default function ExpenseDetailScreen({ route, navigation }) {
   const { id } = route.params || {};
   const { expenses, removeExpense } = useExpenses();
+  const [isReceiptModalVisible, setIsReceiptModalVisible] = useState(false);
 
   const expense = expenses.find((item) => item.id === id);
 
@@ -41,6 +45,11 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   }
 
   const categoryInfo = getCategoryByName(expense.category);
+  const hasReceipt =
+    typeof expense.receiptUrl === 'string' && expense.receiptUrl.trim().length > 0;
+  const receiptPreviewUrl = hasReceipt
+    ? getReceiptThumbnail(expense.receiptUrl, 800)
+    : null;
 
   const fechaFormateada = expense.createdAt
     ? new Date(expense.createdAt).toLocaleDateString('es-AR', {
@@ -124,6 +133,26 @@ export default function ExpenseDetailScreen({ route, navigation }) {
             </Text>
           </View>
 
+          {hasReceipt && (
+            <View style={styles.receiptSection}>
+              <Text style={styles.receiptLabel}>Comprobante</Text>
+              <TouchableOpacity
+                style={styles.receiptTouchable}
+                onPress={() => setIsReceiptModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Image
+                  source={{ uri: receiptPreviewUrl }}
+                  style={styles.receiptImage}
+                  resizeMode="cover"
+                />
+                <Text style={styles.receiptHint}>
+                  Tocá el comprobante para verlo ampliado
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           <TouchableOpacity
             style={styles.deleteButton}
             onPress={handleDelete}
@@ -133,6 +162,12 @@ export default function ExpenseDetailScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <ReceiptImageModal
+        visible={isReceiptModalVisible}
+        imageUrl={hasReceipt ? expense.receiptUrl : null}
+        onClose={() => setIsReceiptModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -230,6 +265,36 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  receiptSection: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  receiptLabel: {
+    fontSize: 15,
+    color: '#7F8C8D',
+    marginBottom: 10,
+  },
+  receiptTouchable: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8F9FA',
+  },
+  receiptImage: {
+    width: '100%',
+    height: 220,
+    backgroundColor: '#E2E8F0',
+  },
+  receiptHint: {
+    fontSize: 12,
+    color: '#2980B9',
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: 8,
   },
   deleteButton: {
     marginTop: 24,

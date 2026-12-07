@@ -21,19 +21,22 @@ const ExpensesContext = createContext(null);
 const DEFAULT_SETTINGS = {
   notificationsEnabled: false,
   darkModeEnabled: false,
+  cameraEnabled: true,
 };
 
 const isValidSettings = (data) =>
   data !== null &&
   typeof data === 'object' &&
   typeof data.notificationsEnabled === 'boolean' &&
-  typeof data.darkModeEnabled === 'boolean';
+  typeof data.darkModeEnabled === 'boolean' &&
+  (data.cameraEnabled === undefined || typeof data.cameraEnabled === 'boolean');
 
 export function ExpensesProvider({ children }) {
   const [expenses, setExpenses] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [canPersistSettings, setCanPersistSettings] = useState(false);
 
@@ -56,6 +59,7 @@ export function ExpensesProvider({ children }) {
             amount: data.amount,
             category: data.category,
             notes: data.notes,
+            receiptUrl: data.receiptUrl ?? null,
             createdAt: data.createdAt?.toDate
               ? data.createdAt.toDate().toISOString()
               : null,
@@ -112,6 +116,11 @@ export function ExpensesProvider({ children }) {
       if (isMounted) {
         setNotificationsEnabled(loadedSettings.notificationsEnabled);
         setDarkModeEnabled(loadedSettings.darkModeEnabled);
+        setCameraEnabled(
+          typeof loadedSettings.cameraEnabled === 'boolean'
+            ? loadedSettings.cameraEnabled
+            : true
+        );
         setCanPersistSettings(true);
         setSettingsLoaded(true);
       }
@@ -134,7 +143,7 @@ export function ExpensesProvider({ children }) {
       try {
         await AsyncStorage.setItem(
           SETTINGS_KEY,
-          JSON.stringify({ notificationsEnabled, darkModeEnabled })
+          JSON.stringify({ notificationsEnabled, darkModeEnabled, cameraEnabled })
         );
       } catch (error) {
         console.error('Error al guardar los ajustes:', error);
@@ -142,16 +151,22 @@ export function ExpensesProvider({ children }) {
     };
 
     persistSettings();
-  }, [notificationsEnabled, darkModeEnabled, settingsLoaded, canPersistSettings]);
+  }, [notificationsEnabled, darkModeEnabled, cameraEnabled, settingsLoaded, canPersistSettings]);
 
   // Sin await a propósito: sin conexión la promesa no se resuelve hasta que el
   // servidor confirma, y onSnapshot ya muestra el gasto al instante (Optimistic UI)
   const addExpense = (data) => {
+    const receiptUrl =
+      typeof data.receiptUrl === 'string' && data.receiptUrl.trim()
+        ? data.receiptUrl.trim()
+        : null;
+
     const newExpense = {
       title: String(data.title || '').trim(),
       amount: Number(data.amount),
       category: data.category || 'Otros',
       notes: String(data.notes || '').trim(),
+      receiptUrl,
       createdAt: serverTimestamp(),
     };
 
@@ -173,6 +188,8 @@ export function ExpensesProvider({ children }) {
         setNotificationsEnabled,
         darkModeEnabled,
         setDarkModeEnabled,
+        cameraEnabled,
+        setCameraEnabled,
         settingsLoaded,
         expenses,
         isLoaded,

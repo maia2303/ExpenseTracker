@@ -1,28 +1,98 @@
 import React, { useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Alert,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ReceiptPickerSection from '../components/ReceiptPickerSection';
 import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
+import { useReceiptPicker } from '../hooks/useReceiptPicker';
+import { uploadReceipt } from '../services/cloudinary';
 
 export default function NewExpenseModal({ navigation }) {
-  const { addExpense } = useExpenses();
+  const { addExpense, cameraEnabled } = useExpenses();
+  const {
+    receiptUri,
+    isProcessingPhoto,
+    pickFromCamera,
+    pickFromGallery,
+    clearReceipt,
+  } = useReceiptPicker({
+    cameraEnabled,
+    onOpenAppSettings: () => navigation?.navigate?.('Configuración'),
+  });
 
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
   const [categoria, setCategoria] = useState(CATEGORIES[0].name);
   const [notas, setNotas] = useState('');
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
+
+  const isBusy = isProcessingPhoto || isUploadingReceipt;
+
+  const persistExpenseAndReset = (expenseData, receiptUrl = null) => {
+    addExpense({
+      ...expenseData,
+      receiptUrl,
+    });
+
+    setNombre('');
+    setMonto('');
+    setNotas('');
+    setCategoria(CATEGORIES[0].name);
+    clearReceipt();
+
+    if (navigation?.navigate) {
+      navigation.navigate('Gastos');
+    }
+  };
+
+  const subirYGuardarGasto = async (expenseData, localUri) => {
+    setIsUploadingReceipt(true);
+
+    try {
+      const secureUrl = await uploadReceipt(localUri);
+      setIsUploadingReceipt(false);
+      persistExpenseAndReset(expenseData, secureUrl);
+    } catch (error) {
+      console.error('Error al subir el comprobante:', error);
+      setIsUploadingReceipt(false);
+
+      Alert.alert(
+        'No se pudo subir el comprobante',
+        'Verificá tu conexión a internet e intentá nuevamente, o guardá el gasto sin comprobante.',
+        [
+          {
+            text: 'Cancelar',
+            style: 'cancel',
+          },
+          {
+            text: 'Guardar sin comprobante',
+            onPress: () => persistExpenseAndReset(expenseData, null),
+          },
+          {
+            text: 'Reintentar',
+            onPress: () => subirYGuardarGasto(expenseData, localUri),
+          },
+        ]
+      );
+    }
+  };
 
   const guardarGasto = () => {
+    if (isBusy) {
+      return;
+    }
+
     const nombreLimpio = nombre.trim();
     const montoLimpio = monto.trim().replace(',', '.');
 
@@ -48,21 +118,19 @@ export default function NewExpenseModal({ navigation }) {
       return;
     }
 
-    addExpense({
+    const expenseData = {
       title: nombreLimpio,
       amount: montoNumerico,
       category: categoria.trim(),
       notes: notas.trim(),
-    });
+    };
 
-    setNombre('');
-    setMonto('');
-    setNotas('');
-    setCategoria(CATEGORIES[0].name);
-
-    if (navigation?.navigate) {
-      navigation.navigate('Gastos');
+    if (!receiptUri) {
+      persistExpenseAndReset(expenseData, null);
+      return;
     }
+
+    subirYGuardarGasto(expenseData, receiptUri);
   };
 
   return (
@@ -85,6 +153,7 @@ export default function NewExpenseModal({ navigation }) {
             placeholderTextColor="#9CA3AF"
             value={nombre}
             onChangeText={setNombre}
+            editable={!isUploadingReceipt}
           />
 
           <Text style={styles.label}>Monto *</Text>
@@ -95,6 +164,7 @@ export default function NewExpenseModal({ navigation }) {
             value={monto}
             onChangeText={setMonto}
             keyboardType="numeric"
+            editable={!isUploadingReceipt}
           />
 
           <Text style={styles.label}>Categoría *</Text>
@@ -112,6 +182,7 @@ export default function NewExpenseModal({ navigation }) {
                     },
                   ]}
                   onPress={() => setCategoria(cat.name)}
+                  disabled={isUploadingReceipt}
                   activeOpacity={0.7}
                 >
                   <Text
@@ -136,14 +207,33 @@ export default function NewExpenseModal({ navigation }) {
             onChangeText={setNotas}
             multiline
             numberOfLines={3}
+            editable={!isUploadingReceipt}
+          />
+
+          <Text style={styles.label}>Comprobante (opcional)</Text>
+          <ReceiptPickerSection
+            receiptUri={receiptUri}
+            isProcessingPhoto={isProcessingPhoto}
+            disabled={isUploadingReceipt}
+            onPickCamera={pickFromCamera}
+            onPickGallery={pickFromGallery}
+            onRemove={clearReceipt}
           />
 
           <TouchableOpacity
-            style={styles.boton}
+            style={[styles.boton, isBusy && styles.botonDisabled]}
             onPress={guardarGasto}
+            disabled={isBusy}
             activeOpacity={0.8}
           >
-            <Text style={styles.textoBoton}>Guardar</Text>
+            {isUploadingReceipt ? (
+              <View style={styles.uploadingRow}>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={styles.textoBoton}>Subiendo comprobante...</Text>
+              </View>
+            ) : (
+              <Text style={styles.textoBoton}>Guardar</Text>
+            )}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -223,6 +313,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#2980B9',
     padding: 16,
+  },
+  botonDisabled: {
+    opacity: 0.7,
+  },
+  uploadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   textoBoton: {
     fontSize: 16,

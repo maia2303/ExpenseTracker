@@ -10,10 +10,13 @@ export default function ExpenseItem({
   title,
   amount,
   category,
+  receiptUrl = null,
   hasPendingWrites = false,
   onPress,
 }) {
   const categoryInfo = getCategoryByName(category);
+  const hasReceipt =
+    typeof receiptUrl === 'string' && receiptUrl.trim().length > 0;
 
   return (
     <TouchableOpacity
@@ -51,7 +54,14 @@ export default function ExpenseItem({
         </View>
       </View>
 
-      <Text style={styles.amount}>{formatearMonto(amount)}</Text>
+      <View style={styles.rightColumn}>
+        <Text style={styles.amount}>{formatearMonto(amount)}</Text>
+        {hasReceipt && (
+          <Text style={styles.receiptIcon} accessibilityLabel="Con comprobante">
+            📎
+          </Text>
+        )}
+      </View>
     </TouchableOpacity>
   );
 }
@@ -106,6 +116,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#B45309',
+  },
+  rightColumn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  receiptIcon: {
+    fontSize: 16,
   },
   amount: {
     fontSize: 16,

@@ -1,3 +1,42 @@
+function postMultipartFormData(endpoint, formData) {
+  // En Expo SDK 58 global.fetch usa expo/fetch, que no soporta { uri, type, name } en FormData;
+  // XMLHttpRequest delega en RCTNetworking y procesa archivos locales nativamente.
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint);
+    xhr.timeout = 30000;
+
+    xhr.onload = () => {
+      let data = null;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        data = null;
+      }
+
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        data,
+      });
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Error de red al subir el comprobante a Cloudinary.'));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('Se agotó el tiempo de espera al subir el comprobante.'));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error('La subida del comprobante fue cancelada.'));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 export async function uploadReceipt(uri) {
   const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
   const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET?.trim();
@@ -21,21 +60,11 @@ export async function uploadReceipt(uri) {
   formData.append('upload_preset', uploadPreset);
 
   const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    body: formData,
-  });
+  const { ok, status, data } = await postMultipartFormData(endpoint, formData);
 
-  let data = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
-  }
-
-  if (!response.ok) {
-    const detail = data?.error?.message || response.statusText || 'Error desconocido';
-    throw new Error(`Error al subir el comprobante a Cloudinary (${response.status}): ${detail}`);
+  if (!ok) {
+    const detail = data?.error?.message || 'Error desconocido';
+    throw new Error(`Error al subir el comprobante a Cloudinary (${status}): ${detail}`);
   }
 
   if (!data?.secure_url) {
