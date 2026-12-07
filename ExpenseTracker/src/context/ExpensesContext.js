@@ -100,6 +100,11 @@ useEffect(() => {
       }
     } catch (error) {
       console.error('Error al cargar los ajustes:', error);
+      if (isMounted) {
+        setNotificationsEnabled(false);
+        setDarkModeEnabled(false);
+        setCanPersistSettings(true);
+      }
     } finally {
       if (isMounted) {
         setSettingsLoaded(true);

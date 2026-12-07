@@ -6,7 +6,13 @@ import { getCategoryByName } from '../data/categories';
 export const formatearMonto = (monto) =>
   '$' + String(monto ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-export default function ExpenseItem({ title, amount, category, onPress }) {
+export default function ExpenseItem({
+  title,
+  amount,
+  category,
+  hasPendingWrites = false,
+  onPress,
+}) {
   const categoryInfo = getCategoryByName(category);
 
   return (
@@ -19,23 +25,30 @@ export default function ExpenseItem({ title, amount, category, onPress }) {
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        {categoryInfo && (
-          <View
-            style={[
-              styles.categoryBadge,
-              { backgroundColor: (categoryInfo.color || '#7F8C8D') + '20' },
-            ]}
-          >
-            <Text
+        <View style={styles.badgesRow}>
+          {categoryInfo && (
+            <View
               style={[
-                styles.categoryText,
-                { color: categoryInfo.color || '#7F8C8D' },
+                styles.categoryBadge,
+                { backgroundColor: (categoryInfo.color || '#7F8C8D') + '20' },
               ]}
             >
-              {categoryInfo.name}
-            </Text>
-          </View>
-        )}
+              <Text
+                style={[
+                  styles.categoryText,
+                  { color: categoryInfo.color || '#7F8C8D' },
+                ]}
+              >
+                {categoryInfo.name}
+              </Text>
+            </View>
+          )}
+          {hasPendingWrites === true && (
+            <View style={styles.pendingBadge}>
+              <Text style={styles.pendingText}>Pendiente de sincronizar</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       <Text style={styles.amount}>{formatearMonto(amount)}</Text>
@@ -66,6 +79,12 @@ const styles = StyleSheet.create({
     color: '#2C3E50',
     marginBottom: 6,
   },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
   categoryBadge: {
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -74,6 +93,19 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  pendingBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  pendingText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#B45309',
   },
   amount: {
     fontSize: 16,
