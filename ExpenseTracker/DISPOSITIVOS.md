@@ -10,15 +10,23 @@ Este documento describe las capacidades del dispositivo usadas por ExpenseTracke
 - El permiso de cámara se solicita just-in-time, después de explicar su uso. Si se cancela o se rechaza, se puede elegir de la galería o guardar sin comprobante.
 - `expo-image-manipulator` optimiza la imagen antes de subirla: si su ancho supera 1200 px, lo reduce a 1200 px; la guarda como JPEG con compresión `0.6`. Las imágenes de hasta 1200 px no se agrandan.
 
-La configuración de optimización está implementada, pero no se registró una medición comparable del tamaño de una misma imagen antes y después. No se asignan valores estimados como resultados:
+La configuración de optimización está implementada. En una prueba reportada desde Android, la imagen original midió 2613.3 KB (3468x4624) y la salida quedó en 1200x1600. Sin embargo, el registro indicó 0.0 KB para la imagen optimizada y una reducción del 100.0%; esos dos valores no se consideran válidos y deben volver a medirse antes de reportar el peso final:
 
 | Medición de una imagen de prueba | Resultado |
 | --- | --- |
-| Tamaño original | Pendiente de medir |
-| Tamaño optimizado | Pendiente de medir |
-| Reducción porcentual | Pendiente de calcular |
+| Tamaño original | 2613.3 KB |
+| Dimensiones originales | 3468x4624 |
+| Dimensiones optimizadas | 1200x1600 |
+| Tamaño optimizado | Pendiente de validar; el registro indicó 0.0 KB |
+| Reducción porcentual | Pendiente de validar; el registro indicó 100.0% |
 
-Para completar esta medición, registrar los bytes del archivo original y del archivo optimizado correspondiente, sin usar el tamaño de una captura de pantalla como sustituto.
+Registro recibido:
+
+```text
+[Optimización comprobante] Original: 2613.3 KB (3468x4624) -> Optimizada: 0.0 KB (1200x1600) | Reducción: 100.0%
+```
+
+Para completar la medición, volver a registrar los bytes del archivo original y del archivo optimizado correspondiente. No usar el tamaño de una captura de pantalla ni aceptar `0.0 KB` como resultado del archivo optimizado.
 
 ### Subida, transformaciones y comportamiento sin conexión
 
@@ -70,6 +78,22 @@ Los resultados siguientes corresponden únicamente a las pruebas realizadas en u
 En una PWA podría utilizarse la API del navegador `navigator.geolocation.getCurrentPosition()`. El navegador gestiona el permiso asociado al sitio y normalmente requiere un contexto seguro (HTTPS, excepto entornos locales). Esa API entrega coordenadas, pero para dibujar un mapa la PWA también necesitaría un proveedor o componente de mapas. En React Native se usa `expo-location` y los permisos del sistema operativo para obtener la posición, y `react-native-maps` para mostrar el punto. Esta comparación es descriptiva: no se implementó ni modificó la PWA.
 
 ### Evidencias
+
+#### Cámara y comprobantes
+
+![Comprobante en miniatura en el listado de gastos](./Evidencias/prueba5-rn-listado-comprobante.png)
+
+![Comprobante en el detalle del gasto; se ocultó el mapa para proteger la ubicación](./Evidencias/prueba6-rn-detalle-comprobante-redactado.png)
+
+![Diálogo nativo de Android para conceder permiso de cámara a Expo Go](./Evidencias/prueba7-rn-permiso-camara-android.png)
+
+![Aviso al fallar la subida del comprobante sin conexión, con opciones para reintentar o guardar sin comprobante](./Evidencias/prueba8-rn-fallo-subida-sin-conexion.png)
+
+![Gasto guardado sin comprobante y pendiente de sincronización](./Evidencias/prueba9-rn-gasto-offline-pendiente-sincronizar.png)
+
+La secuencia del listado y el detalle se documentó con capturas en lugar de video. La evidencia del mapa con la ubicación redactada está en `us5-mapa-en-detalle-redactado.png`.
+
+#### Geolocalización
 
 ![Aviso previo de uso de la ubicación](./Evidencias/us5-aviso-previo-ubicacion.png)
 
