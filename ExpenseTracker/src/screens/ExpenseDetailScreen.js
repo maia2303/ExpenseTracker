@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import MapView, { Marker } from 'react-native-maps';
+
 import {
   View,
   Text,
@@ -43,6 +45,11 @@ export default function ExpenseDetailScreen({ route, navigation }) {
       </SafeAreaView>
     );
   }
+
+  const location = expense.location;
+  const hasLocation =
+    Number.isFinite(location?.latitude) &&
+    Number.isFinite(location?.longitude);
 
   const categoryInfo = getCategoryByName(expense.category);
   const hasReceipt =
@@ -132,6 +139,34 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                 : 'Sin notas'}
             </Text>
           </View>
+
+          {hasLocation && (
+            <View style={styles.mapSection}>
+              <Text style={styles.fieldLabel}>Ubicación</Text>
+              <View style={styles.mapFrame}>
+                <MapView
+                  style={styles.map}
+                  initialRegion={{
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                    latitudeDelta: 0.01,
+                    longitudeDelta: 0.01,
+                  }}
+                >
+                  <Marker
+                    coordinate={{
+                      latitude: location.latitude,
+                      longitude: location.longitude,
+                    }}
+                    title="Ubicación del gasto"
+                  />
+                </MapView>
+              </View>
+              <Text style={styles.fieldValue}>
+                {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
+              </Text>
+            </View>
+          )}
 
           {hasReceipt && (
             <View style={styles.receiptSection}>
@@ -333,5 +368,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
+  },
+  mapSection: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    gap: 10,
+  },
+  mapFrame: {
+    height: 220,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  map: {
+    flex: 1,
   },
 });

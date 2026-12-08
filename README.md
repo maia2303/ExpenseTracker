@@ -18,11 +18,16 @@ Toda la explicación técnica de la arquitectura por capas, la hidratación, la 
 
 👉 **[Documentación de persistencia (`ExpenseTracker/PERSISTENCIA.md`)](./ExpenseTracker/PERSISTENCIA.md)**
 
+La documentación de las capacidades del dispositivo y sus pruebas está en:
+
+👉 **[Cámara, comprobantes y geolocalización (`ExpenseTracker/DISPOSITIVOS.md`)](./ExpenseTracker/DISPOSITIVOS.md)**
+
 ## Estructura del proyecto
 
 ```text
 ExpenseTracker/
 ├── App.js
+├── DISPOSITIVOS.md
 ├── PERSISTENCIA.md
 ├── Evidencias/
 ├── .env.example
