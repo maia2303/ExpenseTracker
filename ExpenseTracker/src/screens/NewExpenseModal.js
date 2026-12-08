@@ -231,7 +231,7 @@ export default function NewExpenseModal({ navigation }) {
           <Text style={styles.label}>Ubicación (opcional)</Text>
 
           <TouchableOpacity
-            style={styles.categoryChip}
+            style={[styles.categoryChip, styles.locationButton]}
             onPress={requestLocation}
             disabled={isGettingLocation || isUploadingReceipt}
           >
@@ -345,6 +345,10 @@ const styles = StyleSheet.create({
   categoryChipTextSelected: {
     color: '#FFFFFF',
     fontWeight: '700',
+  },
+  locationButton: {
+    alignSelf: 'flex-start',
+    marginBottom: 14,
   },
   boton: {
     marginTop: 8,

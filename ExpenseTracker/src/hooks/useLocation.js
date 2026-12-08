@@ -71,7 +71,17 @@ export function useLocation() {
     }
   };
 
-  const requestLocation = () => {
+  const requestLocation = async () => {
+    try {
+      const currentPermission = await Location.getForegroundPermissionsAsync();
+      if (currentPermission.granted) {
+        await readCurrentLocation();
+        return;
+      }
+    } catch (error) {
+      console.error('No se pudo consultar el permiso de ubicación:', error);
+    }
+
     Alert.alert(
       'Adjuntar ubicación',
       'ExpenseTracker usará tu ubicación actual solo para asociarla a este gasto.',

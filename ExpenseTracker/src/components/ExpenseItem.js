@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { getCategoryByName } from '../data/categories';
+import { getReceiptThumbnail } from '../services/cloudinary';
 
 // Formatea 25000 a $25.000
 export const formatearMonto = (monto) =>
@@ -17,6 +18,7 @@ export default function ExpenseItem({
   const categoryInfo = getCategoryByName(category);
   const hasReceipt =
     typeof receiptUrl === 'string' && receiptUrl.trim().length > 0;
+  const thumbnailUrl = hasReceipt ? getReceiptThumbnail(receiptUrl, 200) : null;
 
   return (
     <TouchableOpacity
@@ -55,12 +57,15 @@ export default function ExpenseItem({
       </View>
 
       <View style={styles.rightColumn}>
-        <Text style={styles.amount}>{formatearMonto(amount)}</Text>
-        {hasReceipt && (
-          <Text style={styles.receiptIcon} accessibilityLabel="Con comprobante">
-            📎
-          </Text>
+        {hasReceipt && thumbnailUrl && (
+          <Image
+            source={{ uri: thumbnailUrl }}
+            style={styles.receiptThumbnail}
+            resizeMode="cover"
+            accessibilityLabel="Miniatura del comprobante"
+          />
         )}
+        <Text style={styles.amount}>{formatearMonto(amount)}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -120,10 +125,15 @@ const styles = StyleSheet.create({
   rightColumn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
   },
-  receiptIcon: {
-    fontSize: 16,
+  receiptThumbnail: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   amount: {
     fontSize: 16,

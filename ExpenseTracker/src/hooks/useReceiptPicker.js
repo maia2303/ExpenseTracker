@@ -6,6 +6,76 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 const MAX_RECEIPT_WIDTH = 1200;
 const RECEIPT_COMPRESS_QUALITY = 0.6;
 
+async function getFileSizeBytes(uri, knownSize) {
+  if (typeof knownSize === 'number' && knownSize > 0) {
+    return knownSize;
+  }
+
+  try {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    if (typeof blob?.size === 'number' && blob.size > 0) {
+      return blob.size;
+    }
+  } catch {
+    // Fallback a XMLHttpRequest para URIs locales file:// si expo/fetch falla
+  }
+
+  try {
+    const blob = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', uri);
+      xhr.responseType = 'blob';
+      xhr.onload = () => resolve(xhr.response);
+      xhr.onerror = () => reject(new Error('No se pudo leer el blob local.'));
+      xhr.send();
+    });
+
+    if (typeof blob?.size === 'number' && blob.size > 0) {
+      return blob.size;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+async function logOptimizationStats(originalAsset, optimizedAsset) {
+  try {
+    const originalBytes = await getFileSizeBytes(
+      originalAsset.uri,
+      originalAsset.fileSize
+    );
+    const optimizedBytes = await getFileSizeBytes(optimizedAsset.uri);
+
+    const originalKB =
+      originalBytes !== null ? `${(originalBytes / 1024).toFixed(1)} KB` : 'N/D';
+    const optimizedKB =
+      optimizedBytes !== null ? `${(optimizedBytes / 1024).toFixed(1)} KB` : 'N/D';
+
+    const originalDims =
+      originalAsset.width && originalAsset.height
+        ? `${originalAsset.width}x${originalAsset.height}`
+        : '?x?';
+    const optimizedDims =
+      optimizedAsset.width && optimizedAsset.height
+        ? `${optimizedAsset.width}x${optimizedAsset.height}`
+        : '?x?';
+
+    const reduction =
+      originalBytes !== null && optimizedBytes !== null && originalBytes > 0
+        ? `${(((originalBytes - optimizedBytes) / originalBytes) * 100).toFixed(1)}%`
+        : 'N/D';
+
+    console.log(
+      `[Optimización comprobante] Original: ${originalKB} (${originalDims}) -> Optimizada: ${optimizedKB} (${optimizedDims}) | Reducción: ${reduction}`
+    );
+  } catch (error) {
+    console.log('[Optimización comprobante] No se pudo medir el peso:', error?.message || error);
+  }
+}
+
 async function optimizeReceiptImage(asset) {
   const context = ImageManipulator.manipulate(asset.uri);
   if (typeof asset.width === 'number' && asset.width > MAX_RECEIPT_WIDTH) {
@@ -42,6 +112,7 @@ export function useReceiptPicker({
     setIsProcessingPhoto(true);
     try {
       const optimized = await optimizeReceiptImage(selectedAsset);
+      await logOptimizationStats(selectedAsset, optimized);
       setReceiptUri(optimized.uri);
     } catch (error) {
       console.error('Error al optimizar la imagen del comprobante:', error);

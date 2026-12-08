@@ -20,10 +20,14 @@ La configuración de optimización está implementada, pero no se registró una 
 
 Para completar esta medición, registrar los bytes del archivo original y del archivo optimizado correspondiente, sin usar el tamaño de una captura de pantalla como sustituto.
 
-### Subida y comportamiento sin conexión
+### Subida, transformaciones y comportamiento sin conexión
 
-- `uploadReceipt()` sube la imagen a Cloudinary usando el preset unsigned configurado localmente.
+- `uploadReceipt()` sube la imagen optimizada a Cloudinary usando el preset unsigned configurado en `.env` (`EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` y `EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET`).
 - En Firestore se guarda únicamente `receiptUrl`; no se almacenan la imagen ni datos base64.
+- **Transformaciones por URL (`getReceiptThumbnail`):** al renderizar el comprobante se inserta `w_<ancho>,q_auto` inmediatamente después de `/upload/` en la URL de Cloudinary:
+  - En el **listado** (`ExpenseItem.js`): `getReceiptThumbnail(receiptUrl, 200)` (`w_200,q_auto`) para descargar miniaturas livianas durante el scroll.
+  - En el **detalle** (`ExpenseDetailScreen.js`): `getReceiptThumbnail(receiptUrl, 800)` (`w_800,q_auto`) para una vista nítida, con apertura de la imagen completa en modal (`ReceiptImageModal`) al tocarla.
+  - Estas transformaciones **complementan, pero no reemplazan**, la optimización local con `expo-image-manipulator`: la optimización local reduce peso y consumo de datos al **subir** la foto desde el teléfono, mientras que las transformaciones por URL de Cloudinary optimizan la **descarga** según el tamaño necesario en cada pantalla.
 - La subida requiere conexión. No hay cola offline para fotos.
 - Si la subida falla, el formulario ofrece reintentar o guardar el gasto sin comprobante. Si no se adjuntó una foto, el alta normal del gasto sigue disponible.
 
