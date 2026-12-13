@@ -1,3 +1,7 @@
+es un archivo de instrucciones para asistentes de codigo que trabajan en este proyecto
+le indica a la ia que tecnologias usa el proyecto, que documentacion consultar al usar EXPO. 
+que comandos ejecutar, como modificar la navegacion, las dependencias y la configuracion. 
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

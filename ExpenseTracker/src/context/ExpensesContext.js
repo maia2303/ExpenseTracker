@@ -1,3 +1,10 @@
+/** centraliza los gastos y algunos ajustes de la aplicacion. 
+ * gastos: escucha los cambios en firebase y Firestore y mantiene actualizada la lista. tambien ofrece funciones para agregar y eliminar gastos.
+ * ajustes: carga y guarda en el dispositivo las preferencias de notificaciones, modo oscuro y camara mediante AsyncsStorage. 
+ * acceso compartido: expenseProvider pone esos datos a disposicion de sus componentes hijos; useExpenses permite consultarlos desde la pantalla. 
+ * contexto de gasto. 
+ */
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {

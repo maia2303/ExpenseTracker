@@ -1,3 +1,6 @@
+/** pantalla de bienvenida; muestra el total de los gastos registrados y permite continuar. 
+ */
+
 import React from 'react';
 import { Text, View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

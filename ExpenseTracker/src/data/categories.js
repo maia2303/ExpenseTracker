@@ -1,3 +1,7 @@
+/** la carpeta data/ guarda datos que la aplicacion usa como referencia; la lista de categorias de gastos. los datos
+ * define las categorias disponibles; alimentacion, transporte, servicios, entrenamiento y otros. para cada uno incluye un identificar, nombre color e icono. 
+ * tiene getCategoryByname, que busca una categoria por su nombre. si no encunetra coincidencia, devuelve otros. 
+ */
 export const CATEGORIES = [
   {
     id: 'alimentacion',

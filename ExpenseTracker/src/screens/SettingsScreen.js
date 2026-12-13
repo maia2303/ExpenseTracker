@@ -1,3 +1,5 @@
+/** muestra los datos de un gasto, su comprobante y ubicacion y permite eliminarlo 
+ * PantallaDetalleelGasto.*/ 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,

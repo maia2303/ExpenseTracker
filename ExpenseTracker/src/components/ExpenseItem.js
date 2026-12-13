@@ -1,3 +1,5 @@
+/** muestra un gasto en una tarjeta; titulo, monto, categoria, comprobante en miniatura y si esta pendiente de sincronizar. Tarjeta de gasto. */
+
 import React from 'react';
 import { Image, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { getCategoryByName } from '../data/categories';

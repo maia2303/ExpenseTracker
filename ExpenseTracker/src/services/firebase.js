@@ -13,3 +13,7 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);
+
+/** firebase: inicializa Firebase con la configuracion del proyecto y exportta la conexion a cloud Firestore, donde la app guarda y consulta los gastos. 
+ * 
+ */

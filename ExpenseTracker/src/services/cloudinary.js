@@ -1,3 +1,7 @@
+/** sube las fotos de los comprobantes a Cloudinary y devuelve la direccion web segura de la imagen. tambien construye direcciones para mostrar
+ * versiones en miniatura. nevcesita el nombre de la cuenta y el preset de carga configurados en el archivo .env
+ */
+
 function postMultipartFormData(endpoint, formData) {
   // En Expo SDK 58 global.fetch usa expo/fetch, que no soporta { uri, type, name } en FormData;
   // XMLHttpRequest delega en RCTNetworking y procesa archivos locales nativamente.

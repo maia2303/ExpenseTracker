@@ -1,3 +1,5 @@
+/** muestra la lista de gastos y permite abrir el detalle de cada uno.  */
+
 import React from 'react';
 import { FlatList, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

@@ -1,3 +1,4 @@
+/** permite cambiar para registrar un gasto, con categoria, notas y opciones para adjuntar comprobante y ubicacion. */
 import React, { useState } from 'react';
 import {
   ActivityIndicator,

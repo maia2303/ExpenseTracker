@@ -1,3 +1,5 @@
+/** muestra botones para fototografiar o elegir un comprobante; si ya hay uno, muestra una vista previa y opciones para cambiarla o quitarla. seccionSeleccion */
+
 import React from 'react';
 import {
   ActivityIndicator,

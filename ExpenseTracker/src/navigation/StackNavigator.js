@@ -24,3 +24,8 @@ export default function StackNavigator() {
     </Stack.Navigator>
   );
 }
+
+/** la carpeta navigation/ contiene la configuracion de como se mueve el usuario entre pantallas.
+ * stackNavigator. dfine la navegacion principal como una pila de pantallas. empieza en  bienvenida y permite ir al principal o al detalleGasto. 
+ * una pila permite abrir una pantalla encima de otros y volver la anterior.
+ */

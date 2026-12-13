@@ -1,3 +1,9 @@
+// el archivo useLocation es un hook personalizado para obtener la ubicacion actual del dispositivo.
+/** comprueba si el gps o los servicios de ubicacion estan activos. solicita permiso para acceder a la ubicacion. 
+ * si el usario rechaza el permiso, ofrece abrir la configuracion. obtiene coordenadas con expo-LOCATION. guarda la latitud y la longitud en el estado location. 
+ * iindica mediante isgettinglocation si esta buscamdo la ubicacion. permite pedir nuevamente la ubicacion con requestLocation. permite borrar la ubicacion asociada a clearLocation. 
+   si no se puede obtener la ubicacion, muestra una alerta y permite continuar sin ella. */
+
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as Location from 'expo-location';

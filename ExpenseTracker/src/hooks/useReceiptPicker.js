@@ -1,3 +1,9 @@
+/** administra la seleccion y preparacion de la foto del comprobante de un gasto. permite fotografiar el comprobante con la camra. 
+ * permite elegir una imagen de la galeria. solicita el permiso de la camara. redimensiona la imagen a un ancho maximo de 1200 pixeles. comprime la foto para reducir su tamaño. 
+ * convierte la imagen a formato JPEG. guarda temporalmente la URL de la imagen optimizada. permite quitar la imagen seleccionada. muestra alerta si no hay permiso o si ucurre algun error.
+ * Prepara el comprobante antes de enviarla o guardarla junto al gasto. Selector de comprobante. 
+ */
+
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';

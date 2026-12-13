@@ -14,3 +14,4 @@ export default function TabNavigator() {
     </Tab.Navigator>
   );
 }
+/** define las pestañas de la parte inferior: gastos, nuevos gasto y configuracion */

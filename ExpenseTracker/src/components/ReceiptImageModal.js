@@ -1,3 +1,5 @@
+/** abre el comprobante en una ventana de pantalla completa y permite cerrarla. imagen del comprobante.  */
+
 import React from 'react';
 import {
   Image,
