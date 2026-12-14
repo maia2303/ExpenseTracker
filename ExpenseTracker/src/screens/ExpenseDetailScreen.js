@@ -131,14 +131,14 @@ export default function ExpenseDetailScreen({ route, navigation }) {
             <Text style={styles.fieldValue}>{fechaFormateada}</Text>
           </View>
 
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Notas</Text>
-            <Text style={styles.fieldValue}>
-              {expense.notes && expense.notes.trim().length > 0
-                ? expense.notes
-                : 'Sin notas'}
-            </Text>
-          </View>
+         <View style={styles.notesSection}>
+  <Text style={styles.fieldLabel}>Notas</Text>
+  <Text style={styles.notesText}>
+    {expense.notes && expense.notes.trim().length > 0
+      ? expense.notes
+      : 'Sin notas'}
+  </Text>
+</View>
 
           {hasLocation && (
             <View style={styles.mapSection}>
@@ -212,6 +212,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8F9FA',
   },
+  notesSection: {
+  paddingVertical: 10,
+  gap: 6,
+},
+notesText: {
+  alignSelf: 'stretch',
+  fontSize: 15,
+  fontWeight: '600',
+  lineHeight: 22,
+  textAlign: 'center',
+  color: '#2C3E50',
+},
   scrollContent: {
     padding: 24,
   },

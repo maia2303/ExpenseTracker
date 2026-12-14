@@ -13,13 +13,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import ReceiptPickerSection from '../components/ReceiptPickerSection';
 import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
-import { uploadReceipt } from '../services/cloudinary';
+import { uploadReceipt, UploadError } from '../services/cloudinary';
 import { useLocation } from '../hooks/useLocation';
-
 export default function NewExpenseModal({ navigation }) {
   const { addExpense, cameraEnabled } = useExpenses();
   const {
@@ -65,7 +65,7 @@ export default function NewExpenseModal({ navigation }) {
     }
   };
 
-  const subirYGuardarGasto = async (expenseData, localUri) => {
+    const subirYGuardarGasto = async (expenseData, localUri) => {
     setIsUploadingReceipt(true);
 
     try {
@@ -73,26 +73,41 @@ export default function NewExpenseModal({ navigation }) {
       setIsUploadingReceipt(false);
       persistExpenseAndReset(expenseData, secureUrl);
     } catch (error) {
-      console.error('Error al subir el comprobante:', error);
+      // Error esperado y recuperable: log normal, sin console.error (que dispara la pantalla roja)
+      if (__DEV__) console.log('No se pudo subir el comprobante:', error?.code, error?.message);
       setIsUploadingReceipt(false);
+
+      const code = error instanceof UploadError ? error.code : 'unknown';
+      const messages = {
+        network: 'No hay conexión a internet.',
+        timeout: 'La subida tardó demasiado. Probá de nuevo con mejor señal.',
+        config_missing: 'Falta configurar Cloudinary en el archivo .env.',
+        config_invalid: 'La configuración de Cloudinary es incorrecta (revisá el cloud name y el preset).',
+        too_large: 'La imagen es demasiado grande.',
+        invalid_file: 'La imagen seleccionada no es válida.',
+        server: 'Cloudinary tuvo un problema. Intentá más tarde.',
+      };
+      const canRetry = ['network', 'timeout', 'server'].includes(code);
+
+      const buttons = [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Guardar sin comprobante',
+          onPress: () => persistExpenseAndReset(expenseData, null),
+        },
+      ];
+
+      if (canRetry) {
+        buttons.push({
+          text: 'Reintentar',
+          onPress: () => subirYGuardarGasto(expenseData, localUri),
+        });
+      }
 
       Alert.alert(
         'No se pudo subir el comprobante',
-        'Verificá tu conexión a internet e intentá nuevamente, o guardá el gasto sin comprobante.',
-        [
-          {
-            text: 'Cancelar',
-            style: 'cancel',
-          },
-          {
-            text: 'Guardar sin comprobante',
-            onPress: () => persistExpenseAndReset(expenseData, null),
-          },
-          {
-            text: 'Reintentar',
-            onPress: () => subirYGuardarGasto(expenseData, localUri),
-          },
-        ]
+        messages[code] || 'Ocurrió un error inesperado.',
+        buttons
       );
     }
   };
@@ -229,13 +244,14 @@ export default function NewExpenseModal({ navigation }) {
             onRemove={clearReceipt}
           />
 
-          <Text style={styles.label}>Ubicación (opcional)</Text>
+                    <Text style={styles.label}>Ubicación (opcional)</Text>
 
           <TouchableOpacity
             style={[styles.categoryChip, styles.locationButton]}
             onPress={requestLocation}
             disabled={isGettingLocation || isUploadingReceipt}
           >
+            <Ionicons name="location-outline" size={18} color="#2980B9" />
             <Text style={styles.categoryChipText}>
               {isGettingLocation
                 ? 'Obteniendo ubicación...'
@@ -251,10 +267,11 @@ export default function NewExpenseModal({ navigation }) {
                 {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
               </Text>
               <TouchableOpacity
-                style={styles.categoryChip}
+                style={[styles.categoryChip, styles.locationButton]}
                 onPress={clearLocation}
                 disabled={isUploadingReceipt}
               >
+                <Ionicons name="trash-outline" size={18} color="#DC2626" />
                 <Text style={styles.categoryChipText}>Quitar ubicación</Text>
               </TouchableOpacity>
             </View>
@@ -280,6 +297,7 @@ export default function NewExpenseModal({ navigation }) {
     </SafeAreaView>
   );
 }
+
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -347,7 +365,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
-  locationButton: {
+   locationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     marginBottom: 14,
   },
