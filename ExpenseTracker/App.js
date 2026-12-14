@@ -1,37 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
-import {
-  ExpensesProvider,
-  useExpenses,
-} from './src/context/ExpensesContext';
-import StackNavigator from './src/navigation/StackNavigator';
-
-function AppContent() {
-  const { isLoaded } = useExpenses();
-
-  if (!isLoaded) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-
-  return (
-    <NavigationContainer>
-      <StatusBar style="auto" />
-      <StackNavigator />
-    </NavigationContainer>
-  );
-}
+import { ExpensesProvider } from './src/context/ExpensesContext';
+import AppContent from './src/components/AppContent';
 
 export default function App() {
   return (
@@ -40,5 +9,7 @@ export default function App() {
     </ExpensesProvider>
   );
 }
-
+// app envuelve la aplicacion con expensesProvider. 
+//appContentx espera a que carguen los datos y luego muestra un indicador o la navegacion. 
+//appConrext sigue siendo hijo de expensesProvider; eso es necesario para que useEexpenses() pueda acceder al contexto.
 //AppContent es un componente hijo del Provider, por eso puede usar useExpenses(). Cuando isLoaded sea false, la navegación espera y muestra el indicador; cuando termine la carga, aparece la app.
