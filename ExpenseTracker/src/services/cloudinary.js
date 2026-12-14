@@ -1,10 +1,17 @@
 /** sube las fotos de los comprobantes a Cloudinary y devuelve la direccion web segura de la imagen. tambien construye direcciones para mostrar
  * versiones en miniatura. nevcesita el nombre de la cuenta y el preset de carga configurados en el archivo .env
  */
+// Error propio con un "code" para poder mostrar un mensaje claro según la causa
+export class UploadError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'UploadError';
+    this.code = code;
+  }
+}
 
 function postMultipartFormData(endpoint, formData) {
-  // En Expo SDK 58 global.fetch usa expo/fetch, que no soporta { uri, type, name } en FormData;
-  // XMLHttpRequest delega en RCTNetworking y procesa archivos locales nativamente.
+  // XMLHttpRequest porque fetch en Expo no soporta { uri, type, name } en FormData
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', endpoint);
@@ -17,25 +24,12 @@ function postMultipartFormData(endpoint, formData) {
       } catch {
         data = null;
       }
-
-      resolve({
-        ok: xhr.status >= 200 && xhr.status < 300,
-        status: xhr.status,
-        data,
-      });
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data });
     };
 
-    xhr.onerror = () => {
-      reject(new Error('Error de red al subir el comprobante a Cloudinary.'));
-    };
-
-    xhr.ontimeout = () => {
-      reject(new Error('Se agotó el tiempo de espera al subir el comprobante.'));
-    };
-
-    xhr.onabort = () => {
-      reject(new Error('La subida del comprobante fue cancelada.'));
-    };
+    xhr.onerror = () => reject(new UploadError('network', 'Error de red.'));
+    xhr.ontimeout = () => reject(new UploadError('timeout', 'Tiempo de espera agotado.'));
+    xhr.onabort = () => reject(new UploadError('aborted', 'Subida cancelada.'));
 
     xhr.send(formData);
   });
@@ -46,21 +40,15 @@ export async function uploadReceipt(uri) {
   const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET?.trim();
 
   if (!cloudName || !uploadPreset) {
-    throw new Error(
-      'Faltan configurar EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME o EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET en el archivo .env.'
-    );
+    throw new UploadError('config_missing', 'Faltan las variables de Cloudinary en el .env.');
   }
 
   if (typeof uri !== 'string' || !uri.trim()) {
-    throw new Error('La URI de la imagen del comprobante no es válida.');
+    throw new UploadError('invalid_file', 'La imagen del comprobante no es válida.');
   }
 
   const formData = new FormData();
-  formData.append('file', {
-    uri,
-    type: 'image/jpeg',
-    name: 'receipt.jpg',
-  });
+  formData.append('file', { uri, type: 'image/jpeg', name: 'receipt.jpg' });
   formData.append('upload_preset', uploadPreset);
 
   const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
@@ -68,11 +56,14 @@ export async function uploadReceipt(uri) {
 
   if (!ok) {
     const detail = data?.error?.message || 'Error desconocido';
-    throw new Error(`Error al subir el comprobante a Cloudinary (${status}): ${detail}`);
+    if (status === 413) throw new UploadError('too_large', detail);
+    if (status >= 500) throw new UploadError('server', detail);
+    // 400/401/403/404: cloud name o preset incorrectos, o formato no permitido
+    throw new UploadError('config_invalid', detail);
   }
 
   if (!data?.secure_url) {
-    throw new Error('Cloudinary respondió correctamente pero no devolvió secure_url.');
+    throw new UploadError('server', 'Cloudinary no devolvió secure_url.');
   }
 
   return data.secure_url;
@@ -82,7 +73,6 @@ export function getReceiptThumbnail(url, width = 200) {
   if (typeof url !== 'string' || !url.includes('/upload/')) {
     return url;
   }
-
   const safeWidth = Number(width) > 0 ? Math.round(Number(width)) : 200;
   return url.replace('/upload/', `/upload/w_${safeWidth},q_auto/`);
 }
