@@ -1,6 +1,7 @@
 /** muestra botones para fototografiar o elegir un comprobante; si ya hay uno, muestra una vista previa y opciones para cambiarla o quitarla. seccionSeleccion */
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useTheme } from '../hooks/useTheme';
 import {
   ActivityIndicator,
   Image,
@@ -21,6 +22,10 @@ export default function ReceiptPickerSection({
   onPickGallery,
   onRemove,
 }) {
+
+   const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+
   if (isProcessingPhoto) {
     return (
       <View style={styles.loadingBox}>
@@ -90,7 +95,8 @@ export default function ReceiptPickerSection({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t) =>
+ StyleSheet.create({
   buttonsRow: {
     flexDirection: 'row',
     gap: 10,

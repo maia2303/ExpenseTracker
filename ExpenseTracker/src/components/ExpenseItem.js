@@ -1,9 +1,10 @@
 /** muestra un gasto en una tarjeta; titulo, monto, categoria, comprobante en miniatura y si esta pendiente de sincronizar. Tarjeta de gasto. */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { getCategoryByName } from '../data/categories';
 import { getReceiptThumbnail } from '../services/cloudinary';
+import { useTheme } from '../hooks/useTheme';
 
 // Formatea 25000 a $25.000
 export const formatearMonto = (monto) =>
@@ -17,6 +18,10 @@ export default function ExpenseItem({
   hasPendingWrites = false,
   onPress,
 }) {
+
+   const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+
   const categoryInfo = getCategoryByName(category);
   const hasReceipt =
     typeof receiptUrl === 'string' && receiptUrl.trim().length > 0;
@@ -73,7 +78,8 @@ export default function ExpenseItem({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t) =>  
+  StyleSheet.create({
   card: {
     marginBottom: 12,
     flexDirection: 'row',

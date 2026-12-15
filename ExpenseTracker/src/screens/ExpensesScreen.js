@@ -1,13 +1,15 @@
-/** muestra la lista de gastos y permite abrir el detalle de cada uno.  */
-
-import React from 'react';
+/** Listado de gastos registrados. */
+import React, { useMemo } from 'react';
 import { FlatList, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ExpenseItem from '../components/ExpenseItem';
 import { useExpenses } from '../context/ExpensesContext';
+import { useTheme } from '../hooks/useTheme';
 
 export default function ExpensesScreen({ navigation }) {
   const { expenses } = useExpenses();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -43,42 +45,44 @@ export default function ExpensesScreen({ navigation }) {
     </SafeAreaView>
   );
 }
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
-  listContent: {
-    padding: 24,
-  },
-  headerContainer: {
-    marginBottom: 16,
-  },
-  titulo: {
-    marginBottom: 4,
-    fontSize: 30,
-    fontWeight: 'bold',
-    color: '#2C3E50',
-  },
-  subtitulo: {
-    fontSize: 16,
-    color: '#7F8C8D',
-  },
-  emptyContainer: {
-    paddingVertical: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#2C3E50',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  emptySubtext: {
-    fontSize: 15,
-    color: '#7F8C8D',
-    textAlign: 'center',
-  },
-});
+
+const makeStyles = (t) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: t.background,
+    },
+    listContent: {
+      padding: 24,
+    },
+    headerContainer: {
+      marginBottom: 16,
+    },
+    titulo: {
+      marginBottom: 4,
+      fontSize: 30,
+      fontWeight: 'bold',
+      color: t.text,
+    },
+    subtitulo: {
+      fontSize: 16,
+      color: t.textSecondary,
+    },
+    emptyContainer: {
+      paddingVertical: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: t.text,
+      marginBottom: 8,
+      textAlign: 'center',
+    },
+    emptySubtext: {
+      fontSize: 15,
+      color: t.textSecondary,
+      textAlign: 'center',
+    },
+  });
