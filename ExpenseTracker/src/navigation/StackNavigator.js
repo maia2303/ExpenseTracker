@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from '../screens/HomeScreen';
 import TabNavigator from './TabNavigator';
 import ExpenseDetailScreen from '../screens/ExpenseDetailScreen';
+import EditExpenseScreen from '../screens/EditExpenseScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -21,11 +22,7 @@ export default function StackNavigator() {
           headerShown: false,
         }}
       />
+      <Stack.Screen name="EditarGasto" component={EditExpenseScreen} />
     </Stack.Navigator>
   );
 }
-
-/** la carpeta navigation/ contiene la configuracion de como se mueve el usuario entre pantallas.
- * stackNavigator. dfine la navegacion principal como una pila de pantallas. empieza en  bienvenida y permite ir al principal o al detalleGasto. 
- * una pila permite abrir una pantalla encima de otros y volver la anterior.
- */

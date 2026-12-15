@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+/** Muestra los datos de un gasto, su comprobante y ubicación, y permite editarlo o eliminarlo. */
+import React, { useMemo, useState } from 'react';
 import MapView, { Marker } from 'react-native-maps';
-
 import {
   View,
   Text,
@@ -11,10 +11,12 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import ReceiptImageModal from '../components/ReceiptImageModal';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryByName } from '../data/categories';
 import { getReceiptThumbnail } from '../services/cloudinary';
+import { useTheme } from '../hooks/useTheme';
 
 const formatoMoneda = (monto) =>
   '$' + String(monto ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -23,6 +25,10 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   const { id } = route.params || {};
   const { expenses, removeExpense } = useExpenses();
   const [isReceiptModalVisible, setIsReceiptModalVisible] = useState(false);
+
+  // Los hooks van antes de cualquier return anticipado
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const expense = expenses.find((item) => item.id === id);
 
@@ -92,7 +98,8 @@ export default function ExpenseDetailScreen({ route, navigation }) {
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Text style={styles.navBackText}>← Volver a mis gastos</Text>
+          <Ionicons name="arrow-back-outline" size={20} color={theme.primary} />
+          <Text style={styles.navBackText}>Volver a mis gastos</Text>
         </TouchableOpacity>
 
         <View style={styles.card}>
@@ -101,6 +108,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
           <Text style={styles.monto}>{formatoMoneda(expense.amount)}</Text>
           {expense.hasPendingWrites === true && (
             <View style={styles.pendingBadge}>
+              <Ionicons name="time-outline" size={14} color={theme.warning} />
               <Text style={styles.pendingText}>Pendiente de sincronizar</Text>
             </View>
           )}
@@ -131,14 +139,14 @@ export default function ExpenseDetailScreen({ route, navigation }) {
             <Text style={styles.fieldValue}>{fechaFormateada}</Text>
           </View>
 
-         <View style={styles.notesSection}>
-  <Text style={styles.fieldLabel}>Notas</Text>
-  <Text style={styles.notesText}>
-    {expense.notes && expense.notes.trim().length > 0
-      ? expense.notes
-      : 'Sin notas'}
-  </Text>
-</View>
+          <View style={styles.notesSection}>
+            <Text style={styles.fieldLabel}>Notas</Text>
+            <Text style={styles.notesText}>
+              {expense.notes && expense.notes.trim().length > 0
+                ? expense.notes
+                : 'Sin notas'}
+            </Text>
+          </View>
 
           {hasLocation && (
             <View style={styles.mapSection}>
@@ -188,13 +196,27 @@ export default function ExpenseDetailScreen({ route, navigation }) {
             </View>
           )}
 
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={handleDelete}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.deleteButtonText}>Eliminar gasto</Text>
-          </TouchableOpacity>
+          <View style={styles.actionsRow}>
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() =>
+                navigation.navigate('EditarGasto', { id: expense.id })
+              }
+              activeOpacity={0.8}
+            >
+              <Ionicons name="create-outline" size={20} color={theme.primary} />
+              <Text style={styles.editButtonText}>Editar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={handleDelete}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="trash-outline" size={20} color={theme.danger} />
+              <Text style={styles.deleteButtonText}>Eliminar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -207,193 +229,226 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
-  notesSection: {
-  paddingVertical: 10,
-  gap: 6,
-},
-notesText: {
-  alignSelf: 'stretch',
-  fontSize: 15,
-  fontWeight: '600',
-  lineHeight: 22,
-  textAlign: 'center',
-  color: '#2C3E50',
-},
-  scrollContent: {
-    padding: 24,
-  },
-  navBackButton: {
-    marginBottom: 16,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
-  },
-  navBackText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#2980B9',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    backgroundColor: '#F8F9FA',
-    padding: 24,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: '#7F8C8D',
-    marginBottom: 8,
-  },
-  titulo: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#2C3E50',
-    marginBottom: 8,
-  },
-  monto: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#2980B9',
-    marginBottom: 12,
-  },
-  pendingBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    marginBottom: 4,
-  },
-  pendingText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#B45309',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 16,
-  },
-  fieldRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  fieldLabel: {
-    fontSize: 15,
-    color: '#7F8C8D',
-  },
-  fieldValue: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#2C3E50',
-  },
-  categoryBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  categoryText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  receiptSection: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  receiptLabel: {
-    fontSize: 15,
-    color: '#7F8C8D',
-    marginBottom: 10,
-  },
-  receiptTouchable: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8F9FA',
-  },
-  receiptImage: {
-    width: '100%',
-    height: 220,
-    backgroundColor: '#E2E8F0',
-  },
-  receiptHint: {
-    fontSize: 12,
-    color: '#2980B9',
-    fontWeight: '600',
-    textAlign: 'center',
-    paddingVertical: 8,
-  },
-  deleteButton: {
-    marginTop: 24,
-    padding: 15,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: '#FEF2F2',
-    alignItems: 'center',
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#DC2626',
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#2C3E50',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  emptyText: {
-    fontSize: 15,
-    color: '#7F8C8D',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  backButton: {
-    backgroundColor: '#2C3E50',
-    padding: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  backButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  mapSection: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    gap: 10,
-  },
-  mapFrame: {
-    height: 220,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  map: {
-    flex: 1,
-  },
-});
+// Los estilos son una función: se recalculan con los colores del tema activo
+const makeStyles = (t) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: t.background,
+    },
+    scrollContent: {
+      padding: 24,
+    },
+    navBackButton: {
+      marginBottom: 16,
+      paddingVertical: 6,
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    navBackText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: t.primary,
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      backgroundColor: t.background,
+      padding: 24,
+    },
+    card: {
+      backgroundColor: t.card,
+      borderRadius: 16,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    eyebrow: {
+      fontSize: 12,
+      fontWeight: '700',
+      letterSpacing: 1,
+      color: t.textSecondary,
+      marginBottom: 8,
+    },
+    titulo: {
+      fontSize: 26,
+      fontWeight: 'bold',
+      color: t.text,
+      marginBottom: 8,
+    },
+    monto: {
+      fontSize: 32,
+      fontWeight: 'bold',
+      color: t.primary,
+      marginBottom: 12,
+    },
+    pendingBadge: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      backgroundColor: t.warningBg,
+      borderWidth: 1,
+      borderColor: t.warningBorder,
+      marginBottom: 4,
+    },
+    pendingText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: t.warning,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: t.border,
+      marginVertical: 16,
+    },
+    fieldRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 10,
+    },
+    fieldLabel: {
+      fontSize: 15,
+      color: t.textSecondary,
+    },
+    fieldValue: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: t.text,
+    },
+    categoryBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+    },
+    categoryText: {
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    notesSection: {
+      paddingVertical: 10,
+      gap: 6,
+    },
+    notesText: {
+      alignSelf: 'stretch',
+      fontSize: 15,
+      fontWeight: '600',
+      lineHeight: 22,
+      textAlign: 'center',
+      color: t.text,
+    },
+    mapSection: {
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: t.border,
+      gap: 10,
+    },
+    mapFrame: {
+      height: 220,
+      borderRadius: 12,
+      overflow: 'hidden',
+    },
+    map: {
+      flex: 1,
+    },
+    receiptSection: {
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: t.border,
+    },
+    receiptLabel: {
+      fontSize: 15,
+      color: t.textSecondary,
+      marginBottom: 10,
+    },
+    receiptTouchable: {
+      borderRadius: 12,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: t.border,
+      backgroundColor: t.background,
+    },
+    receiptImage: {
+      width: '100%',
+      height: 220,
+      backgroundColor: t.border,
+    },
+    receiptHint: {
+      fontSize: 12,
+      color: t.primary,
+      fontWeight: '600',
+      textAlign: 'center',
+      paddingVertical: 8,
+    },
+    actionsRow: {
+      marginTop: 24,
+      flexDirection: 'row',
+      gap: 12,
+    },
+    editButton: {
+      flex: 1,
+      padding: 15,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.primary,
+      backgroundColor: t.dark ? '#1E3A5F' : '#EFF6FF',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
+    editButtonText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: t.primary,
+    },
+    deleteButton: {
+      flex: 1,
+      padding: 15,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.dangerBorder,
+      backgroundColor: t.dangerBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
+    deleteButtonText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: t.danger,
+    },
+    emptyTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: t.text,
+      textAlign: 'center',
+      marginBottom: 8,
+    },
+    emptyText: {
+      fontSize: 15,
+      color: t.textSecondary,
+      textAlign: 'center',
+      marginBottom: 20,
+    },
+    backButton: {
+      backgroundColor: '#2C3E50',
+      padding: 14,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    backButtonText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '600',
+    },
+  });
