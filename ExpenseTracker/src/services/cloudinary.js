@@ -76,3 +76,17 @@ export function getReceiptThumbnail(url, width = 200) {
   const safeWidth = Number(width) > 0 ? Math.round(Number(width)) : 200;
   return url.replace('/upload/', `/upload/w_${safeWidth},q_auto/`);
 }
+// Mensajes para mostrar al usuario según el código de UploadError
+export const UPLOAD_ERROR_MESSAGES = {
+  network: 'No hay conexión a internet.',
+  timeout: 'La subida tardó demasiado. Probá de nuevo con mejor señal.',
+  config_missing: 'Falta configurar Cloudinary en el archivo .env.',
+  config_invalid:
+    'La configuración de Cloudinary es incorrecta (revisá el cloud name y el preset).',
+  too_large: 'La imagen es demasiado grande.',
+  invalid_file: 'La imagen seleccionada no es válida.',
+  server: 'Cloudinary tuvo un problema. Intentá más tarde.',
+};
+
+// Errores donde tiene sentido ofrecer "Reintentar"
+export const RETRYABLE_UPLOAD_ERRORS = ['network', 'timeout', 'server'];

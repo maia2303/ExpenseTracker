@@ -16,6 +16,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
+    updateDoc,
+
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
@@ -190,6 +192,26 @@ export function ExpensesProvider({ children }) {
     });
   };
 
+    // Actualiza solo los campos que llegan en "changes"; el id del gasto no cambia.
+  // Sin await, igual que addExpense: offline, Firestore guarda el cambio y lo sincroniza después.
+  const updateExpense = (id, changes) => {
+    const data = {};
+
+    if (changes.title !== undefined) data.title = String(changes.title).trim();
+    if (changes.amount !== undefined) data.amount = Number(changes.amount);
+    if (changes.category !== undefined) data.category = changes.category;
+    if (changes.notes !== undefined) data.notes = String(changes.notes).trim();
+    if (changes.receiptUrl !== undefined) data.receiptUrl = changes.receiptUrl;
+
+    if (Object.keys(data).length === 0) {
+      return;
+    }
+
+    updateDoc(doc(db, EXPENSES_COLLECTION, id), data).catch((error) => {
+      console.error('Error al actualizar el gasto en Firestore:', error);
+    });
+  };
+
   return (
     <ExpensesContext.Provider
       value={{
@@ -204,6 +226,7 @@ export function ExpensesProvider({ children }) {
         isLoaded,
         addExpense,
         removeExpense,
+        updateExpense,
       }}
     >
       {children}
