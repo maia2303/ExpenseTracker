@@ -1,5 +1,5 @@
-/** permite cambiar para registrar un gasto, con categoria, notas y opciones para adjuntar comprobante y ubicacion. */
-import React, { useState } from 'react';
+/** Permite registrar un gasto, con categoría, notas y opciones para adjuntar comprobante y ubicación. */
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,10 +18,20 @@ import ReceiptPickerSection from '../components/ReceiptPickerSection';
 import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
-import { uploadReceipt, UploadError } from '../services/cloudinary';
 import { useLocation } from '../hooks/useLocation';
+import { useTheme } from '../hooks/useTheme';
+import {
+  RETRYABLE_UPLOAD_ERRORS,
+  UPLOAD_ERROR_MESSAGES,
+  UploadError,
+  uploadReceipt,
+} from '../services/cloudinary';
+
 export default function NewExpenseModal({ navigation }) {
   const { addExpense, cameraEnabled } = useExpenses();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+
   const {
     location,
     isGettingLocation,
@@ -65,7 +75,7 @@ export default function NewExpenseModal({ navigation }) {
     }
   };
 
-    const subirYGuardarGasto = async (expenseData, localUri) => {
+  const subirYGuardarGasto = async (expenseData, localUri) => {
     setIsUploadingReceipt(true);
 
     try {
@@ -74,20 +84,12 @@ export default function NewExpenseModal({ navigation }) {
       persistExpenseAndReset(expenseData, secureUrl);
     } catch (error) {
       // Error esperado y recuperable: log normal, sin console.error (que dispara la pantalla roja)
-      if (__DEV__) console.log('No se pudo subir el comprobante:', error?.code, error?.message);
+      if (__DEV__) {
+        console.log('No se pudo subir el comprobante:', error?.code, error?.message);
+      }
       setIsUploadingReceipt(false);
 
       const code = error instanceof UploadError ? error.code : 'unknown';
-      const messages = {
-        network: 'No hay conexión a internet.',
-        timeout: 'La subida tardó demasiado. Probá de nuevo con mejor señal.',
-        config_missing: 'Falta configurar Cloudinary en el archivo .env.',
-        config_invalid: 'La configuración de Cloudinary es incorrecta (revisá el cloud name y el preset).',
-        too_large: 'La imagen es demasiado grande.',
-        invalid_file: 'La imagen seleccionada no es válida.',
-        server: 'Cloudinary tuvo un problema. Intentá más tarde.',
-      };
-      const canRetry = ['network', 'timeout', 'server'].includes(code);
 
       const buttons = [
         { text: 'Cancelar', style: 'cancel' },
@@ -97,7 +99,7 @@ export default function NewExpenseModal({ navigation }) {
         },
       ];
 
-      if (canRetry) {
+      if (RETRYABLE_UPLOAD_ERRORS.includes(code)) {
         buttons.push({
           text: 'Reintentar',
           onPress: () => subirYGuardarGasto(expenseData, localUri),
@@ -106,7 +108,7 @@ export default function NewExpenseModal({ navigation }) {
 
       Alert.alert(
         'No se pudo subir el comprobante',
-        messages[code] || 'Ocurrió un error inesperado.',
+        UPLOAD_ERROR_MESSAGES[code] || 'Ocurrió un error inesperado.',
         buttons
       );
     }
@@ -141,6 +143,7 @@ export default function NewExpenseModal({ navigation }) {
       Alert.alert('Campo incompleto', 'Por favor, selecciona una categoría.');
       return;
     }
+
     const expenseData = {
       title: nombreLimpio,
       amount: montoNumerico,
@@ -174,7 +177,7 @@ export default function NewExpenseModal({ navigation }) {
           <TextInput
             style={styles.input}
             placeholder="Ej. Supermercado"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={theme.placeholder}
             value={nombre}
             onChangeText={setNombre}
             editable={!isUploadingReceipt}
@@ -184,7 +187,7 @@ export default function NewExpenseModal({ navigation }) {
           <TextInput
             style={styles.input}
             placeholder="Ej. 25000"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={theme.placeholder}
             value={monto}
             onChangeText={setMonto}
             keyboardType="numeric"
@@ -226,7 +229,7 @@ export default function NewExpenseModal({ navigation }) {
           <TextInput
             style={[styles.input, styles.textArea]}
             placeholder="Ej. Compra semanal de verduras"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={theme.placeholder}
             value={notas}
             onChangeText={setNotas}
             multiline
@@ -244,14 +247,14 @@ export default function NewExpenseModal({ navigation }) {
             onRemove={clearReceipt}
           />
 
-                    <Text style={styles.label}>Ubicación (opcional)</Text>
+          <Text style={styles.label}>Ubicación (opcional)</Text>
 
           <TouchableOpacity
             style={[styles.categoryChip, styles.locationButton]}
             onPress={requestLocation}
             disabled={isGettingLocation || isUploadingReceipt}
           >
-            <Ionicons name="location-outline" size={18} color="#2980B9" />
+            <Ionicons name="location-outline" size={18} color={theme.primary} />
             <Text style={styles.categoryChipText}>
               {isGettingLocation
                 ? 'Obteniendo ubicación...'
@@ -271,7 +274,7 @@ export default function NewExpenseModal({ navigation }) {
                 onPress={clearLocation}
                 disabled={isUploadingReceipt}
               >
-                <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                <Ionicons name="trash-outline" size={18} color={theme.danger} />
                 <Text style={styles.categoryChipText}>Quitar ubicación</Text>
               </TouchableOpacity>
             </View>
@@ -298,98 +301,99 @@ export default function NewExpenseModal({ navigation }) {
   );
 }
 
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
-  },
-  titulo: {
-    marginBottom: 6,
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#2C3E50',
-  },
-  subtitulo: {
-    marginBottom: 20,
-    fontSize: 15,
-    color: '#7F8C8D',
-  },
-  label: {
-    marginBottom: 8,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#2C3E50',
-  },
-  input: {
-    marginBottom: 18,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    fontSize: 16,
-    color: '#2C3E50',
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-  categoriesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 18,
-  },
-  categoryChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-  },
-  categoryChipText: {
-    fontSize: 14,
-    color: '#475569',
-    fontWeight: '500',
-  },
-  categoryChipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-   locationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 14,
-  },
-  boton: {
-    marginTop: 8,
-    alignItems: 'center',
-    borderRadius: 12,
-    backgroundColor: '#2980B9',
-    padding: 16,
-  },
-  botonDisabled: {
-    opacity: 0.7,
-  },
-  uploadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  textoBoton: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-});
+const makeStyles = (t) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: t.background,
+    },
+    keyboardView: {
+      flex: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: 24,
+      paddingVertical: 20,
+    },
+    titulo: {
+      marginBottom: 6,
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: t.text,
+    },
+    subtitulo: {
+      marginBottom: 20,
+      fontSize: 15,
+      color: t.textSecondary,
+    },
+    label: {
+      marginBottom: 8,
+      fontSize: 15,
+      fontWeight: '600',
+      color: t.text,
+    },
+    input: {
+      marginBottom: 18,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.inputBorder,
+      backgroundColor: t.card,
+      padding: 14,
+      fontSize: 16,
+      color: t.text,
+    },
+    textArea: {
+      height: 80,
+      textAlignVertical: 'top',
+    },
+    categoriesContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 18,
+    },
+    categoryChip: {
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: t.inputBorder,
+      backgroundColor: t.card,
+    },
+    categoryChipText: {
+      fontSize: 14,
+      color: t.textSecondary,
+      fontWeight: '500',
+    },
+    categoryChipTextSelected: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    locationButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      alignSelf: 'flex-start',
+      marginBottom: 14,
+    },
+    boton: {
+      marginTop: 8,
+      alignItems: 'center',
+      borderRadius: 12,
+      backgroundColor: '#2980B9',
+      padding: 16,
+    },
+    botonDisabled: {
+      opacity: 0.7,
+    },
+    uploadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    textoBoton: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: '#FFFFFF',
+    },
+  });
