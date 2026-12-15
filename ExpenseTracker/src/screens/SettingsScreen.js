@@ -1,6 +1,6 @@
 /** muestra los datos de un gasto, su comprobante y ubicacion y permite eliminarlo 
  * PantallaDetalleelGasto.*/ 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState,useMemo } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useTheme } from '../hooks/useTheme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -33,6 +34,10 @@ export default function SettingsScreen() {
     setCameraEnabled,
     settingsLoaded,
   } = useExpenses();
+
+    const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  
 
   const [osCameraStatus, setOsCameraStatus] = useState('undetermined');
 
@@ -162,96 +167,96 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8F9FA',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-    padding: 24,
-  },
-  titulo: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#2C3E50',
-    marginBottom: 20,
-  },
-  settingRow: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#D5D8DC',
-    paddingVertical: 8,
-  },
-  settingTextColumn: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  label: {
-    fontSize: 16,
-    color: '#2C3E50',
-    fontWeight: '500',
-  },
-  helperText: {
-    marginTop: 2,
-    fontSize: 13,
-    color: '#7F8C8D',
-  },
-  sectionHeader: {
-    marginTop: 28,
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: '#7F8C8D',
-  },
-  permissionCard: {
-    marginTop: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-  },
-  permissionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#2C3E50',
-    marginBottom: 4,
-  },
-  permissionStatus: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2980B9',
-    marginBottom: 6,
-  },
-  permissionDescription: {
-    fontSize: 13,
-    color: '#7F8C8D',
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  systemSettingsButton: {
-    alignItems: 'center',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: '#FEF2F2',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  systemSettingsButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#DC2626',
-  },
-});
+const makeStyles = (t) =>
+  StyleSheet.create({
+    loading: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: t.background,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: t.background,
+      padding: 24,
+    },
+    titulo: {
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: t.text,
+      marginBottom: 20,
+    },
+    settingRow: {
+      minHeight: 64,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.border,
+      paddingVertical: 8,
+    },
+    settingTextColumn: {
+      flex: 1,
+      paddingRight: 12,
+    },
+    label: {
+      fontSize: 16,
+      color: t.text,
+      fontWeight: '500',
+    },
+    helperText: {
+      marginTop: 2,
+      fontSize: 13,
+      color: t.textSecondary,
+    },
+    sectionHeader: {
+      marginTop: 28,
+      marginBottom: 8,
+    },
+    sectionTitle: {
+      fontSize: 12,
+      fontWeight: '700',
+      letterSpacing: 1,
+      color: t.textSecondary,
+    },
+    permissionCard: {
+      marginTop: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.border,
+      backgroundColor: t.card,
+      padding: 16,
+    },
+    permissionTitle: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: t.text,
+      marginBottom: 4,
+    },
+    permissionStatus: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: t.primary,
+      marginBottom: 6,
+    },
+    permissionDescription: {
+      fontSize: 13,
+      color: t.textSecondary,
+      lineHeight: 18,
+      marginBottom: 12,
+    },
+    systemSettingsButton: {
+      alignItems: 'center',
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: t.dangerBorder,
+      backgroundColor: t.dangerBg,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    systemSettingsButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: t.danger,
+    },
+  });

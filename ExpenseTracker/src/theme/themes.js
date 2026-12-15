@@ -1,0 +1,36 @@
+/** Paletas de colores de la app: cada pantalla toma sus colores de acá. */
+export const lightTheme = {
+  dark: false,
+  background: '#F8FAFC',
+  card: '#FFFFFF',
+  text: '#1E293B',
+  textSecondary: '#64748B',
+  primary: '#1976B9',
+  border: '#E2E8F0',
+  inputBorder: '#CBD5E1',
+  placeholder: '#9CA3AF',
+  danger: '#DC2626',
+  dangerBg: '#FEF2F2',
+  dangerBorder: '#FECACA',
+  warning: '#B45309',
+  warningBg: '#FEF3C7',
+  warningBorder: '#FDE68A',
+};
+
+export const darkTheme = {
+  dark: true,
+  background: '#0F172A',
+  card: '#1E293B',
+  text: '#F8FAFC',
+  textSecondary: '#CBD5E1',
+  primary: '#60A5FA',
+  border: '#334155',
+  inputBorder: '#475569',
+  placeholder: '#94A3B8',
+  danger: '#F87171',
+  dangerBg: '#3B1D1D',
+  dangerBorder: '#7F1D1D',
+  warning: '#FBBF24',
+  warningBg: '#3A2F0B',
+  warningBorder: '#78350F',
+};
